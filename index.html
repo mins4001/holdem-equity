@@ -65,36 +65,49 @@ footer{font-size:11px;line-height:1.6;color:#6f857c;padding:4px 4px 0}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#25392f;border:1px solid #3b5d51;padding:9px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}#toast.on{opacity:1;transform:translateX(-50%)}
 @media(max-width:360px){main{padding-left:8px;padding-right:8px}.card-box{padding:11px}.deck{gap:2px}.deck button{font-size:13px;min-height:42px}.ring{width:100px;height:100px}.ring>div{width:82px;height:82px}.eq{font-size:23px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 2차: 한 화면 빠른 입력 */
+main{padding-top:calc(8px + env(safe-area-inset-top))}header{margin-bottom:8px}header h1{font-size:17px}
+.card-box{padding:10px 10px;margin-bottom:8px}
+.res-top{position:sticky;top:calc(4px + env(safe-area-inset-top));z-index:5;box-shadow:0 8px 20px #0009;background:#15241ff2;backdrop-filter:blur(6px)}
+.result{gap:12px}.ring{width:78px;height:78px}.ring>div{width:62px;height:62px}.eq{font-size:20px}.eq small{font-size:11px}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:6px}.hand{font-size:16px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{flex:none;font-size:11px;padding:2px 8px}
+.sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar{margin:7px 0 4px;height:7px}.legend{font-size:11px}#status{margin-top:5px;font-size:10px;min-height:0}
+.line{display:grid;grid-template-columns:2fr 5fr;gap:10px;margin-top:8px}
+#hole{grid-template-columns:repeat(2,1fr);gap:4px}#board{grid-template-columns:repeat(3,1fr) 0 repeat(2,1fr);gap:4px}
+.slot{border-radius:7px;font-size:9px}.slot .rk,#hole .slot .rk{font-size:19px}.slot .su{font-size:15px;margin-top:1px}
+.step.mini button{min-width:34px;min-height:30px;font-size:17px}.step.mini output{min-width:40px;font-size:13px}
+.pick-h{font-size:12px;color:var(--muted);margin-bottom:7px}.pick-h b{color:var(--gold)}
+.deck{gap:3px}.deck button{min-height:54px;font-size:16px;border-radius:6px}.deck button i{font-size:14px}
+.tools{margin-top:8px}.tools button{min-height:44px;font-size:14px}.tools .primary{background:var(--gold);color:#1b1608;border-color:var(--gold);font-weight:800}
+.tools .primary.nudge{animation:nudge 1.2s ease-in-out infinite}@keyframes nudge{50%{box-shadow:0 0 0 4px #e9c46a55}}
+.muted{color:var(--muted);font-size:11px}
+@media(max-width:360px){.deck button{min-height:48px;font-size:14px}.ring{width:66px;height:66px}.ring>div{width:52px;height:52px}.eq{font-size:17px}}
 </style></head><body><main>
-<header><div><h1>홀덤 에퀴티</h1><p>내 패가 이길 확률을 바로 계산해요</p></div><span class="sp"></span><button id="install" class="chip" hidden>앱 설치</button><button id="toggleFloat" class="chip ghost" aria-pressed="false">미니 창</button></header>
+<header><div><h1>홀덤 에퀴티</h1></div><span class="sp"></span><button id="install" class="chip" hidden>앱 설치</button><button id="toggleFloat" class="chip ghost" aria-pressed="false">미니 창</button></header>
 
-<section class="card-box table" aria-label="테이블">
-  <div class="row"><h2 style="color:#a9cbbd">내 카드</h2><div class="stage" id="stage"><span>프리플랍</span><span>플랍</span><span>턴</span><span>리버</span></div></div>
-  <div class="slots" id="hole" style="margin-top:8px"></div>
-  <div class="lbl">공개 카드 · 플랍 3장 · 턴 · 리버</div>
-  <div class="slots" id="board"></div>
-  <div class="tools"><button id="undo">↶ 되돌리기</button><button id="deal">🎲 다음 장</button><button id="reset">새 핸드</button></div>
-</section>
-
-<section class="card-box" aria-label="카드 고르기">
-  <div class="row pick-h"><h2><b id="pickTitle">내 카드 1</b> 자리에 넣을 카드를 누르세요</h2></div>
-  <div class="deck" id="deck"></div>
-  <div class="hint">놓인 카드를 한 번 누르면 그 자리를 고치고, 한 번 더 누르면 비워요.</div>
-</section>
-
-<section class="card-box" aria-label="결과" id="resBox">
+<section class="card-box res-top" aria-label="결과" id="resBox">
   <div class="result">
-    <div class="ring" id="ring"><div><div><div class="eq" id="equity">—</div><em>승률(에퀴티)</em></div></div></div>
-    <div class="verdict"><span class="badge" id="badge">대기 중</span><div class="hand" id="hand">카드를 골라 주세요</div><div class="sub" id="handSub">내 카드 2장을 넣으면 바로 계산해요</div></div>
+    <div class="ring" id="ring"><div><div class="eq" id="equity">—</div></div></div>
+    <div class="verdict"><div class="vrow"><span class="hand" id="hand">카드를 골라 주세요</span><span class="badge" id="badge">대기 중</span></div><div class="sub" id="handSub">내 카드 2장을 넣으면 바로 계산해요</div>
+      <div class="bar"><i id="bw" style="width:0"></i><i id="bt" style="width:0"></i><i id="bl" style="width:0"></i></div>
+      <div class="legend"><span>승 <b id="win">—</b></span><span>무 <b id="tie">—</b></span><span>패 <b id="loss">—</b></span></div></div>
   </div>
-  <div class="bar"><i id="bw" style="width:0"></i><i id="bt" style="width:0"></i><i id="bl" style="width:0"></i></div>
-  <div class="legend"><span>승 <b id="win">—</b></span><span>무 <b id="tie">—</b></span><span>패 <b id="loss">—</b></span></div>
   <div id="status" role="status"></div>
 </section>
 
+<section class="card-box table" aria-label="테이블">
+  <div class="row"><div class="stage" id="stage"><span>프리플랍</span><span>플랍</span><span>턴</span><span>리버</span></div><div class="step mini"><button id="oppMinus" aria-label="상대 한 명 줄이기">−</button><output id="opp">1명</output><button id="oppPlus" aria-label="상대 한 명 늘리기">＋</button></div></div>
+  <div class="line"><div class="slots" id="hole"></div><div class="slots" id="board"></div></div>
+</section>
+
+<section class="card-box pick" aria-label="카드 고르기">
+  <div class="pick-h"><b id="pickTitle">내 카드 1</b> <span>자리 · 카드를 누르면 다음 칸으로 넘어가요</span></div>
+  <div class="deck" id="deck"></div>
+  <div class="tools"><button id="undo">↶ 되돌리기</button><button id="deal">🎲 다음 장</button><button id="reset" class="primary">새 핸드</button></div>
+</section>
+
 <section class="card-box set" aria-label="설정">
-  <label>상대 인원<small id="oppSub">총 2명이 게임 중</small></label>
-  <div class="step"><button id="oppMinus" aria-label="상대 한 명 줄이기">−</button><output id="opp">1명</output><button id="oppPlus" aria-label="상대 한 명 늘리기">＋</button></div>
+  <small id="oppSub" hidden></small>
   <label>계산 정밀도<small>정밀은 조금 더 걸려요</small></label>
   <div class="seg" id="quality"><button data-v="6000">빠르게</button><button data-v="30000">정밀</button></div>
 </section>
@@ -137,7 +150,7 @@ function firstEmpty(from){const n=st.cards.findIndex((v,i)=>v===null&&i>=from);r
 
 function render(){
   for(const [id,a,b] of [['hole',0,2],['board',2,7]]){const box=$(id);box.replaceChildren();for(let i=a;i<b;i++){const c=st.cards[i],el=document.createElement('button');el.className='slot'+(c!==null?' filled s'+(c/13|0):' empty-s')+(active===i?' active':'');
-    if(c!==null)el.innerHTML=`<span class="rk">${R[c%13]}</span><span class="su">${S[c/13|0]}</span>`;else el.textContent=i<2?'내 카드':SLOT[i].replace(' ',' ');
+    if(c!==null)el.innerHTML=`<span class="rk">${R[c%13]}</span><span class="su">${S[c/13|0]}</span>`;else el.textContent=i<2?'내 패':['','','플랍','플랍','플랍','턴','리버'][i];
     el.setAttribute('aria-label',SLOT[i]+': '+(c===null?'비어 있음':R[c%13]+' '+SN[c/13|0]));
     el.onclick=()=>{if(active===i&&c!==null){st.cards[i]=null;save();buzz();render();schedule();return}active=i;render()};box.append(el)}}
   const used=new Map();st.cards.forEach((c,i)=>{if(c!==null)used.set(c,i)});
@@ -148,7 +161,7 @@ function render(){
   const b=st.cards.slice(2).filter(c=>c!==null).length,si=b>=5?3:b>=4?2:b>=3?1:0;[...$('stage').children].forEach((e,i)=>e.classList.toggle('on',i===si));
   $('opp').textContent=st.opp+'명';$('oppSub').textContent=`나 포함 총 ${st.opp+1}명이 게임 중`;$('oppMinus').disabled=st.opp<=1;$('oppPlus').disabled=st.opp>=9;
   [...$('quality').children].forEach(e=>e.classList.toggle('on',+e.dataset.v===st.q));
-  $('deal').disabled=st.cards[0]===null||st.cards[1]===null||st.cards.slice(2).every(c=>c!==null);
+  $('reset').classList.toggle('nudge',st.cards.every(c=>c!==null));$('deal').disabled=st.cards[0]===null||st.cards[1]===null||st.cards.slice(2).every(c=>c!==null);
   const h=st.cards.slice(0,2);$('fCards').textContent=st.cards.filter(c=>c!==null).length?h.map(txt).join(' ')+'  |  '+st.cards.slice(2).map(txt).filter(Boolean).join(' '):'';
 }
 
