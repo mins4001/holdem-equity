@@ -1,5 +1,7 @@
 package com.mins.holdem;
 
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -29,6 +31,8 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -43,6 +47,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -66,6 +71,13 @@ public class AutoService extends Service {
     private WindowManager.LayoutParams lp;
     private LinearLayout pill, grid;
     private TextView big, small, advice, cards, teachBtn;
+    private Ui.Ring ring;
+    private GradientDrawable pillBg, advBg;
+    private ValueAnimator countAnim, breathe;
+    private boolean idleNow;
+    private float shownEq = -1;
+    private int shownColor = Ui.MUTED;
+    private String shownAdv;
     private SharedPreferences sp;
     private Reader reader;
     private TextRecognizer ocr, kor;
@@ -87,6 +99,9 @@ public class AutoService extends Service {
     // 진단: 마지막 글자 인식 결과 (짧게 누르면 카드 줄 아래에 보임)
     private volatile String ocrNote = "", moneyNote = "";
 
+    /** 앱 화면이 「켜짐」 표시에 써요 */
+    static volatile boolean running;
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
@@ -98,6 +113,7 @@ public class AutoService extends Service {
         Intent data = i.getParcelableExtra("data");
         try { mp = data == null ? null : mpm.getMediaProjection(i.getIntExtra("code", 0), data); } catch (Exception e) { mp = null; }
         if (mp == null) { stopSelf(); return START_NOT_STICKY; }
+        running = true;
         mp.registerCallback(new MediaProjection.Callback() {
             @Override public void onStop() { ui.post(AutoService.this::stopSelf); }
         }, ui);
@@ -387,46 +403,64 @@ public class AutoService extends Service {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
+        t.setIncludeFontPadding(false);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
 
-    private TextView chip(String label, int bgc, int fg, View.OnClickListener l) {
-        TextView b = text(13, fg, true);
-        b.setText(label);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(bgc);
-        d.setCornerRadius(dp(8));
-        b.setBackground(d);
-        b.setPadding(dp(8), dp(5), dp(8), dp(5));
-        b.setOnClickListener(l);
-        return b;
-    }
+    private static int withAlpha(int color, int a) { return (color & 0x00FFFFFF) | (a << 24); }
 
     private void buildPill() {
         pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.VERTICAL);
         pill.setGravity(Gravity.CENTER);
-        pill.setPadding(dp(14), dp(5), dp(14), dp(6));
-        GradientDrawable bgd = new GradientDrawable();
-        bgd.setColor(0xD90C1A17);
-        bgd.setCornerRadius(dp(16));
-        bgd.setStroke(dp(1), 0xFFE9C46A);
-        pill.setBackground(bgd);
-        big = text(24, 0xFFE9C46A, true);
+        pill.setPadding(dp(12), dp(8), dp(14), dp(9));
+        pillBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE8152A24, 0xE80B1714});
+        pillBg.setCornerRadius(dp(18));
+        pillBg.setStroke(dp(1), withAlpha(Ui.GOLD, 0x80));
+        pill.setBackground(pillBg);
+
+        // 윗줄: 작은 승률 고리 + 큰 숫자 / 상대·족보
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ring = new Ui.Ring(this);
+        ring.label = false;
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(30), dp(30));
+        rl.rightMargin = dp(10);
+        top.addView(ring, rl);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        big = text(24, Ui.GOLD, true);
+        big.setGravity(Gravity.START);
+        big.setLetterSpacing(-0.03f);
         small = text(11, 0xFFCFE0D8, false);
+        small.setGravity(Gravity.START);
+        small.setPadding(0, dp(2), 0, 0);
+        col.addView(big);
+        col.addView(small);
+        top.addView(col);
+        pill.addView(top);
+
         advice = text(13, Advice.GREY, true);
+        advBg = Ui.round(0x24CFE0D8, dp(10));
+        advice.setBackground(advBg);
+        advice.setPadding(dp(10), dp(5), dp(10), dp(5));
         advice.setVisibility(View.GONE);
-        cards = text(11, 0xFF93A89F, false);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        al.topMargin = dp(7);
+        pill.addView(advice, al);
+
+        cards = text(11, Ui.MUTED, false);
+        cards.setPadding(0, dp(5), 0, 0);
         cards.setVisibility(sp.getBoolean("detail", false) ? View.VISIBLE : View.GONE);
-        teachBtn = chip("숫자 알려주기", 0xFFE9C46A, 0xFF1B1608, v -> grid.setVisibility(grid.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
-        teachBtn.setVisibility(View.GONE);
-        pill.addView(big);
-        pill.addView(small);
-        pill.addView(advice);
         pill.addView(cards);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tl.topMargin = dp(4);
+
+        teachBtn = Ui.btn(this, "숫자 알려주기", 0, Ui.Style.PRIMARY);
+        teachBtn.setTextSize(13);
+        teachBtn.setOnClickListener(v -> toggleGrid());
+        teachBtn.setVisibility(View.GONE);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        tl.topMargin = dp(7);
         pill.addView(teachBtn, tl);
         buildGrid();
         pill.setAlpha(ALPHAS[sp.getInt("alpha", 0) % ALPHAS.length]);
@@ -439,6 +473,19 @@ public class AutoService extends Service {
         lp.y = sp.getInt("ay", Math.round(H * 0.47f)); // 공개 카드 아래 · 블라인드 글자 위 빈 곳
         setIdle();
         wm.addView(pill, lp);
+        pill.setScaleX(0.85f);
+        pill.setScaleY(0.85f);
+        pill.animate().scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new OvershootInterpolator(2f)).start();
+    }
+
+    private void toggleGrid() {
+        boolean show = grid.getVisibility() != View.VISIBLE;
+        if (show) {
+            grid.setVisibility(View.VISIBLE);
+            grid.setAlpha(0f);
+            grid.setTranslationY(-dp(6));
+            grid.animate().alpha(1f).translationY(0).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
+        } else grid.setVisibility(View.GONE);
     }
 
     /** 숫자 고르기 판: A 2 3 4 5 6 7 / 8 9 10 J Q K / 닫기 · 배운 숫자 지우기 */
@@ -446,6 +493,7 @@ public class AutoService extends Service {
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setGravity(Gravity.CENTER);
+        grid.setPadding(0, dp(4), 0, 0);
         grid.setVisibility(View.GONE);
         String[][] rows = {{"A", "2", "3", "4", "5", "6", "7"}, {"8", "9", "10", "J", "Q", "K"}};
         for (String[] row : rows) {
@@ -453,21 +501,30 @@ public class AutoService extends Service {
             line.setGravity(Gravity.CENTER);
             for (String r : row) {
                 final char rank = r.equals("10") ? 'T' : r.charAt(0);
-                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(36), dp(36));
+                TextView k = Ui.btn(this, r, 0, Ui.Style.CHIP);
+                k.setPadding(0, 0, 0, 0);
+                k.setTypeface(Typeface.DEFAULT_BOLD);
+                k.setOnClickListener(v -> teach(rank));
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(36), dp(38));
                 l.setMargins(dp(2), dp(3), dp(2), 0);
-                line.addView(chip(r, 0xFF1D302A, 0xFFEEF4F1, v -> teach(rank)), l);
+                line.addView(k, l);
             }
             grid.addView(line);
         }
         LinearLayout line = new LinearLayout(this);
         line.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        l.setMargins(dp(3), dp(5), dp(3), 0);
-        line.addView(chip("닫기", 0xFF15241F, 0xFF93A89F, v -> grid.setVisibility(View.GONE)), l);
-        line.addView(chip("배운 숫자 지우기", 0xFF3A1E1E, 0xFFFF9B9B, v -> {
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        l.setMargins(dp(3), dp(6), dp(3), 0);
+        TextView close = Ui.btn(this, "닫기", Ui.CLOSE, Ui.Style.CHIP);
+        close.setOnClickListener(v -> grid.setVisibility(View.GONE));
+        line.addView(close, l);
+        TextView wipe = Ui.btn(this, "배운 숫자 지우기", 0, Ui.Style.DANGER);
+        wipe.setTextSize(13);
+        wipe.setOnClickListener(v -> {
             grid.setVisibility(View.GONE);
             bg.post(() -> { sp.edit().remove("tpl2").apply(); pending.clear(); pendingHits.clear(); loadLearned(); shownKey = ""; });
-        }), l);
+        });
+        line.addView(wipe, l);
         grid.addView(line);
         pill.addView(grid);
     }
@@ -489,16 +546,42 @@ public class AutoService extends Service {
         ui.post(() -> {
             if (pill == null) return;
             if (sig == null) { teachBtn.setVisibility(View.GONE); grid.setVisibility(View.GONE); }
-            else { teachBtn.setText("숫자 알려주기 · " + where); teachBtn.setVisibility(View.VISIBLE); }
+            else {
+                teachBtn.setText("숫자 알려주기 · " + where);
+                if (teachBtn.getVisibility() != View.VISIBLE) {
+                    teachBtn.setVisibility(View.VISIBLE);
+                    teachBtn.setAlpha(0f);
+                    teachBtn.setScaleX(0.8f);
+                    teachBtn.setScaleY(0.8f);
+                    teachBtn.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new OvershootInterpolator(2f)).start();
+                }
+            }
         });
     }
 
+    /** 다음 핸드를 기다리는 동안: ♠가 천천히 숨 쉬듯 깜빡여요 */
     private void setIdle() {
+        if (idleNow) return;
+        idleNow = true;
+        if (countAnim != null) countAnim.cancel();
+        shownEq = -1;
+        shownAdv = null;
         big.setText("♠");
-        big.setTextColor(0xFF93A89F);
+        big.setTextColor(Ui.MUTED);
+        shownColor = Ui.MUTED;
         small.setText("다음 핸드 대기");
         advice.setVisibility(View.GONE);
         cards.setText("");
+        ring.set(-1, Ui.MUTED);
+        pillBg.setStroke(dp(1), withAlpha(Ui.GOLD, 0x50));
+        if (breathe == null) {
+            breathe = ValueAnimator.ofFloat(1f, 0.3f);
+            breathe.setDuration(1100);
+            breathe.setRepeatMode(ValueAnimator.REVERSE);
+            breathe.setRepeatCount(ValueAnimator.INFINITE);
+            breathe.addUpdateListener(v -> big.setAlpha((float) v.getAnimatedValue()));
+        }
+        breathe.start();
     }
 
     private void show(String b, String s, String adv, int color, String c) { show(b, s, adv, color, c, Advice.GREY); }
@@ -507,13 +590,56 @@ public class AutoService extends Service {
         ui.post(() -> {
             if (pill == null) return;
             if (b == null) { setIdle(); return; }
-            big.setText(b);
-            big.setTextColor(color == 0 ? 0xFF93A89F : color);
+            boolean wasIdle = idleNow;
+            idleNow = false;
+            if (breathe != null) breathe.cancel();
+            big.setAlpha(1f);
+            int col = color == 0 ? Ui.MUTED : color;
+            float v = -1;
+            if (b.endsWith("%")) try { v = Float.parseFloat(b.substring(0, b.length() - 1).replace(',', '.')); } catch (Exception ignored) {}
+            if (v >= 0) countTo(v, col);
+            else { if (countAnim != null) countAnim.cancel(); shownEq = -1; big.setText(b); big.setTextColor(col); shownColor = col; }
+            ring.set(v, col);
+            pillBg.setStroke(dp(1), withAlpha(v >= 0 ? col : Ui.GOLD, 0x99));
             small.setText(s);
-            advice.setVisibility(adv == null ? View.GONE : View.VISIBLE);
-            if (adv != null) { advice.setText(adv); advice.setTextColor(advColor); }
+            if (adv == null) { advice.setVisibility(View.GONE); shownAdv = null; }
+            else if (!adv.equals(shownAdv) || advice.getVisibility() != View.VISIBLE) {
+                shownAdv = adv;
+                advice.setText(adv);
+                advice.setTextColor(advColor);
+                advBg.setColor(withAlpha(advColor, 0x2E));
+                advice.setVisibility(View.VISIBLE);
+                advice.setAlpha(0f);
+                advice.setTranslationY(dp(6));
+                advice.animate().alpha(1f).translationY(0).setDuration(300).setInterpolator(new DecelerateInterpolator(2f)).start();
+            }
             cards.setText(c);
+            if (wasIdle) {
+                pill.setScaleX(0.92f);
+                pill.setScaleY(0.92f);
+                pill.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(new OvershootInterpolator(2.5f)).start();
+            }
         });
+    }
+
+    /** 승률 숫자: 이전 값에서 새 값까지 굴러가듯 바뀌고, 색도 함께 바뀌어요 */
+    private void countTo(float to, int col) {
+        if (to == shownEq && col == shownColor) return;
+        if (countAnim != null) countAnim.cancel();
+        final float from = shownEq < 0 ? 0 : shownEq;
+        final int fromC = shownColor;
+        shownEq = to;
+        shownColor = col;
+        final ArgbEvaluator ev = new ArgbEvaluator();
+        countAnim = ValueAnimator.ofFloat(0, 1);
+        countAnim.setDuration(550);
+        countAnim.setInterpolator(new DecelerateInterpolator(2f));
+        countAnim.addUpdateListener(an -> {
+            float k = (float) an.getAnimatedValue();
+            big.setText(String.format(Locale.US, "%.1f%%", from + (to - from) * k));
+            big.setTextColor((int) ev.evaluate(k, fromC, col));
+        });
+        countAnim.start();
     }
 
     /** 끌어서 옮기기 · 짧게 누르면 읽은 카드 보기 · 길게 누르면 투명도 100→70→40% */
@@ -535,7 +661,7 @@ public class AutoService extends Service {
                         else if (e.getEventTime() - down > 500) {
                             int a = (sp.getInt("alpha", 0) + 1) % ALPHAS.length;
                             sp.edit().putInt("alpha", a).apply();
-                            pill.setAlpha(ALPHAS[a]);
+                            pill.animate().alpha(ALPHAS[a]).setDuration(200).start();
                         } else {
                             boolean d = !sp.getBoolean("detail", false);
                             sp.edit().putBoolean("detail", d).apply();
@@ -550,6 +676,7 @@ public class AutoService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         if (bg != null) {
             bg.removeCallbacksAndMessages(null);
             final VirtualDisplay v = vd;
@@ -558,6 +685,8 @@ public class AutoService extends Service {
             th.quitSafely();
         }
         if (mp != null) try { mp.stop(); } catch (Exception ignored) {}
+        if (countAnim != null) countAnim.cancel();
+        if (breathe != null) breathe.cancel();
         if (pill != null) try { wm.removeView(pill); } catch (Exception ignored) {}
         pill = null;
         if (ocr != null) ocr.close();
