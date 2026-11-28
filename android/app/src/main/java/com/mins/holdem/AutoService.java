@@ -50,6 +50,7 @@ import java.util.Random;
  * 처음 보는 숫자는 글자 인식(같은 숫자를 세 번 붙여 읽음)으로 배우고, 그래도 못 읽으면 「숫자 알려주기」로 직접 알려 줄 수 있어요.
  */
 public class AutoService extends Service {
+    // 배운 숫자 저장 이름 tpl2: 빌드 4에서 비교 방식이 바뀌어 예전(tpl)에 배운 것은 버림
     private static final int TICK_MS = 700, LEARN_HITS = 2, MAX_LEARNED = 300, TEACH_AFTER = 4;
     private static final float[] ALPHAS = {1f, 0.7f, 0.4f};
     // 금액 읽는 자리(1080×2340 기준): 팟 · 아래 버튼(체크/콜/벳) · 내 칩
@@ -83,6 +84,8 @@ public class AutoService extends Service {
     // 직접 알려 줄 숫자
     private volatile float[] teachSig;
     private volatile String teachWhere = "";
+    // 진단: 마지막 글자 인식 결과 (짧게 누르면 카드 줄 아래에 보임)
+    private volatile String ocrNote = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -124,7 +127,7 @@ public class AutoService extends Service {
     private void loadLearned() {
         reader.ranks.clear();
         reader.ranks.addAll(new Reader().ranks);
-        for (String s : sp.getString("tpl", "").split("\n")) if (s.length() > 4) try { reader.ranks.add(Reader.decode(s)); } catch (Exception ignored) {}
+        for (String s : sp.getString("tpl2", "").split("\n")) if (s.length() > 4) try { reader.ranks.add(Reader.decode(s)); } catch (Exception ignored) {}
     }
 
     private void startFg() {
@@ -194,7 +197,7 @@ public class AutoService extends Service {
         label.append(r.hand[0].label()).append(' ').append(r.hand[1].label()).append("  |  ");
         boolean ok = hole[0] >= 0 && hole[1] >= 0;
         for (int k = 0; k < nb; k++) { board[k] = r.board[k].card(); ok &= board[k] >= 0; label.append(r.board[k].label()).append(' '); }
-        if (!ok) { shownKey = ""; eq = -1; show("…", "카드 읽는 중", null, 0, label.toString()); return; }
+        if (!ok) { shownKey = ""; eq = -1; show("…", "카드 읽는 중", null, 0, withNote(label.toString())); return; }
         boolean[] seen = new boolean[52];
         for (int c : hole) { if (seen[c]) return; seen[c] = true; }
         for (int c : board) { if (seen[c]) return; seen[c] = true; }
@@ -229,6 +232,8 @@ public class AutoService extends Service {
         show(null, null, null, 0, null);
     }
 
+    private String withNote(String c) { return ocrNote.isEmpty() ? c : c + "\n" + ocrNote; }
+
     /** 승률 + 베팅 추천 표시 (백그라운드 스레드) */
     private void render() {
         if (eq < 0) return;
@@ -237,7 +242,7 @@ public class AutoService extends Service {
         Advice a = Advice.of(eq, opp, pot, call, stack);
         String adv = a == null ? null : "▶ " + a.text;
         String sub = "상대 " + opp + "명 · " + handName + (pot > 0 ? " · 팟 " + Parse.won(pot) : "");
-        show(String.format("%.1f%%", eq * 100), sub, adv, color, cardLabel, a == null ? 0 : a.color);
+        show(String.format("%.1f%%", eq * 100), sub, adv, color, withNote(cardLabel), a == null ? 0 : a.color);
     }
 
     // ---------- 처음 보는 숫자: 세 번 붙여 쓴 그림을 글자 인식으로 읽고, 두 번 같게 읽히면 저장 ----------
@@ -261,13 +266,11 @@ public class AutoService extends Service {
         int x = pad;
         for (int i = 0; i < n; i++) {
             Reader.Slot s = unk.get(i);
-            int srcW = s.gx1 - s.gx0 + 1, srcH = s.gy1 - s.gy0 + 1;
+            int srcW = s.glyphW, srcH = s.glyphH;
             range[i][0] = x - gap / 2;
             for (int k = 0; k < rep; k++) {
-                for (int ty = 0; ty < gh; ty++) for (int tx = 0; tx < gw[i]; tx++) {
-                    int c = p.rgb(s.gx0 + tx * srcW / gw[i], s.gy0 + ty * srcH / gh);
-                    if (Reader.ink(c) != 0) px[(pad + ty) * sw + x + tx] = 0xFF000000;
-                }
+                for (int ty = 0; ty < gh; ty++) for (int tx = 0; tx < gw[i]; tx++)
+                    if (s.glyph[(ty * srcH / gh) * srcW + tx * srcW / gw[i]] != 0) px[(pad + ty) * sw + x + tx] = 0xFF000000;
                 x += gw[i] + (k < rep - 1 ? sp1[i] : 0);
             }
             range[i][1] = x + gap / 2;
@@ -292,9 +295,11 @@ public class AutoService extends Service {
                 got[i].append(e.getText());
             }
         }
+        StringBuilder note = new StringBuilder();
         for (int i = 0; i < range.length; i++) {
+            char rank = got[i] == null ? 0 : Parse.rank(got[i].toString());
+            note.append('\'').append(got[i] == null ? "" : got[i]).append("'→").append(rank == 0 ? "?" : rank == 'T' ? "10" : String.valueOf(rank)).append("  ");
             if (got[i] == null || sigs[i] == null) continue;
-            char rank = Parse.rank(got[i].toString());
             if (rank == 0) continue;
             int hit = -1;
             for (int j = 0; j < pending.size(); j++) if (Reader.dist(pending.get(j).sig, sigs[i]) < Reader.RANK_TH) { hit = j; break; }
@@ -306,17 +311,18 @@ public class AutoService extends Service {
             pendingHits.remove(hit);
             save(rank, sigs[i]);
         }
+        ocrNote = "글자 인식: " + note.toString().trim();
     }
 
     /** 숫자 모양 저장 (백그라운드 스레드) */
     private void save(char rank, float[] sig) {
         reader.ranks.add(new Reader.Tpl(rank, sig));
-        String all = sp.getString("tpl", "");
+        String all = sp.getString("tpl2", "");
         String[] lines = all.isEmpty() ? new String[0] : all.split("\n");
         StringBuilder sb = new StringBuilder();
         for (int j = Math.max(0, lines.length - MAX_LEARNED + 1); j < lines.length; j++) sb.append(lines[j]).append('\n');
         sb.append(Reader.encode(rank, sig));
-        sp.edit().putString("tpl", sb.toString()).apply();
+        sp.edit().putString("tpl2", sb.toString()).apply();
     }
 
     // ---------- 금액 읽기: 팟 · 콜 금액 · 내 칩 (한국어 글자 인식) ----------
@@ -461,7 +467,7 @@ public class AutoService extends Service {
         line.addView(chip("닫기", 0xFF15241F, 0xFF93A89F, v -> grid.setVisibility(View.GONE)), l);
         line.addView(chip("배운 숫자 지우기", 0xFF3A1E1E, 0xFFFF9B9B, v -> {
             grid.setVisibility(View.GONE);
-            bg.post(() -> { sp.edit().remove("tpl").apply(); pending.clear(); pendingHits.clear(); loadLearned(); shownKey = ""; });
+            bg.post(() -> { sp.edit().remove("tpl2").apply(); pending.clear(); pendingHits.clear(); loadLearned(); shownKey = ""; });
         }), l);
         grid.addView(line);
         pill.addView(grid);
