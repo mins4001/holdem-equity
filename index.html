@@ -82,6 +82,10 @@ main{padding-top:calc(8px + env(safe-area-inset-top))}header{margin-bottom:8px}h
 .tools .primary.nudge{animation:nudge 1.2s ease-in-out infinite}@keyframes nudge{50%{box-shadow:0 0 0 4px #e9c46a55}}
 .muted{color:var(--muted);font-size:11px}
 @media(max-width:360px){.deck button{min-height:48px;font-size:14px}.ring{width:66px;height:66px}.ring>div{width:52px;height:52px}.eq{font-size:17px}}
+/* 안드로이드 앱 · 플로팅 창 (#mini) */
+.app #toggleFloat,.app #install{display:none!important}
+.mini header,.mini .set,.mini footer,.mini section[aria-label="팟 오즈"],.mini #float,.mini .pick-h span{display:none!important}
+.mini main{padding:6px 6px 10px}.mini .card-box{padding:7px;margin-bottom:6px}.mini .res-top{top:0}.mini .ring{width:60px;height:60px}.mini .ring>div{width:48px;height:48px}.mini .eq{font-size:15px}.mini .sub,.mini #status{display:none}.mini .deck{gap:2px}.mini .deck button{min-height:38px;font-size:13px}.mini .deck button i{font-size:11px;margin-top:2px}.mini .tools button{min-height:38px;font-size:13px}.mini .slot .rk,.mini #hole .slot .rk{font-size:15px}.mini .slot .su{font-size:12px}
 </style></head><body><main>
 <header><div><h1>홀덤 에퀴티</h1></div><span class="sp"></span><button id="install" class="chip" hidden>앱 설치</button><button id="toggleFloat" class="chip ghost" aria-pressed="false">미니 창</button></header>
 
@@ -125,6 +129,7 @@ main{padding-top:calc(8px + env(safe-area-inset-top))}header{margin-bottom:8px}h
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
+if(location.hash==='#mini')document.documentElement.classList.add('mini');if(location.hostname==='appassets.androidplatform.net')document.documentElement.classList.add('app');
 // IDs 0..51: suit * 13 + rank index (2..A).
 function score(category, ranks){let n=category;for(let i=0;i<5;i++)n=n*15+(ranks[i]||0);return n}
 function straight(mask){for(let r=14;r>=6;r--)if((mask&(31<<(r-4)))===(31<<(r-4)))return r;return (mask&((1<<14)|60))===((1<<14)|60)?5:0}
@@ -201,6 +206,6 @@ for(const k of ['pot','call']){$(k).value=st[k];$(k).oninput=()=>{st[k]=$(k).val
 const f=$('float'),d=$('drag');$('toggleFloat').onclick=()=>{f.hidden=!f.hidden;$('toggleFloat').setAttribute('aria-pressed',String(!f.hidden))};$('closeFloat').onclick=()=>{f.hidden=true;$('toggleFloat').setAttribute('aria-pressed','false')};
 let drag=null;d.onpointerdown=e=>{if(e.target.closest('button'))return;const r=f.getBoundingClientRect();drag=[e.clientX-r.left,e.clientY-r.top];d.setPointerCapture(e.pointerId)};d.onpointermove=e=>{if(!drag)return;f.style.left=Math.max(0,Math.min(innerWidth-f.offsetWidth,e.clientX-drag[0]))+'px';f.style.top=Math.max(0,Math.min(innerHeight-f.offsetHeight,e.clientY-drag[1]))+'px';f.style.right='auto';f.style.bottom='auto'};d.onpointerup=d.onpointercancel=()=>drag=null;
 let installPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false});$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;$('install').hidden=true}};
-if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();schedule();
 </script></body></html>

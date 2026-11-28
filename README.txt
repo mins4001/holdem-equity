@@ -18,3 +18,11 @@
 3. 첫 접속 뒤에는 인터넷 없이도 계산할 수 있습니다.
 
 PC 테스트: 이 폴더에서 python -m http.server 8000 실행 후 http://localhost:8000 접속.
+
+안드로이드 플로팅 앱 (다른 앱 위에 떠 있는 창)
+- 받기: https://github.com/mins4001/holdem-equity/releases/latest/download/holdem-equity.apk
+- 설치: 휴대폰에서 위 주소를 열어 받은 뒤 설치(「출처를 알 수 없는 앱 설치」 허용 필요).
+- 앱에서 「플로팅 창 켜기」 → 「다른 앱 위에 표시」 허용 → 창이 뜸.
+- 창 위쪽 줄: ⠿ 끌어서 옮기기 · ◐ 투명도(20~100%) · ⤢ 크기 3단계 · — 접기(승률 동그라미, 눌러서 펼치기) · ✕ 끄기
+- 알림을 눌러도 꺼짐. 새 빌드는 지우지 않고 덮어 설치.
+- 빌드: android/ (Java, GitHub Actions android.yml 이 index.html 을 앱에 넣어 빌드 → 릴리스 latest)

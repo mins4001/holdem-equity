@@ -1,0 +1,7 @@
+.gradle/
+build/
+android/app/src/main/assets/
+android/app/src/main/res/mipmap-*/
+*.p12
+*.jks
+local.properties
