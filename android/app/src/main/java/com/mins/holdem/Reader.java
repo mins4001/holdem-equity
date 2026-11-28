@@ -86,6 +86,18 @@ final class Reader {
             int ov = Math.min(c[3], anchor[3]) - Math.max(c[1], anchor[1]);
             if (ov > ah / 2) grow(rk, c);
         }
+        // 8처럼 위아래가 가늘게 이어진 숫자가 두 조각으로 갈라지면: 숫자 높이(카드 높이의 약 24%)가 찰 때까지 바로 아래 조각을 붙임
+        float want = h * 0.235f;
+        while (rk[3] - rk[1] + 1 < want * 0.75f) {
+            int[] next = null;
+            for (int[] c : cs) {
+                if (c[1] <= rk[3] || c[4] < 25 * area) continue;
+                boolean xov = Math.min(c[2], rk[2]) - Math.max(c[0], rk[0]) > (rk[2] - rk[0]) / 3;
+                if (xov && c[1] - rk[3] < want * 0.15f && (next == null || c[1] < next[1])) next = c;
+            }
+            if (next == null || next[3] - rk[1] + 1 > want * 1.3f) break;
+            grow(rk, next);
+        }
         int rkh = rk[3] - rk[1] + 1;
         int[] su = null;
         for (int[] c : cs) {
