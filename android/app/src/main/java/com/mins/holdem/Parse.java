@@ -66,6 +66,31 @@ final class Parse {
         return any ? v : -1;
     }
 
+    /**
+     * 가운데 버튼 글자 → 받을 베팅(콜 금액). 「체크」면 0, 「콜 4만」「콜\n4만」「4만\n콜」이면 그 금액, 모르면 -1.
+     * 글자 인식이 「콜」과 금액을 두 줄로 나눠 읽는 경우가 있어 줄을 합쳐서 본다.
+     */
+    static long callAmount(String btn) {
+        if (btn == null) return -1;
+        String t = btn.replace('\n', ' ');
+        int c = t.indexOf("콜");
+        if (c < 0) c = t.indexOf("올인");
+        if (c >= 0) {
+            long after = money(cutAtWord(t.substring(c + 1)));
+            if (after > 0) return after;
+            long before = money(t.substring(0, c));
+            if (before > 0) return before;
+        }
+        if (t.contains("체크")) return 0;
+        return -1;
+    }
+
+    private static String cutAtWord(String s) {
+        int end = s.length();
+        for (String w : new String[]{"레이즈", "폴드", "체크", "벳", "올인"}) { int i = s.indexOf(w); if (i >= 0) end = Math.min(end, i); }
+        return s.substring(0, end);
+    }
+
     /** 14609600 → "1460만", 120000000 → "1억 2000만" */
     static String won(long v) {
         if (v >= 100_000_000L) {

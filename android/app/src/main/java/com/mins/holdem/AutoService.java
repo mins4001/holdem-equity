@@ -85,7 +85,7 @@ public class AutoService extends Service {
     private volatile float[] teachSig;
     private volatile String teachWhere = "";
     // 진단: 마지막 글자 인식 결과 (짧게 누르면 카드 줄 아래에 보임)
-    private volatile String ocrNote = "";
+    private volatile String ocrNote = "", moneyNote = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -232,7 +232,12 @@ public class AutoService extends Service {
         show(null, null, null, 0, null);
     }
 
-    private String withNote(String c) { return ocrNote.isEmpty() ? c : c + "\n" + ocrNote; }
+    private String withNote(String c) {
+        String n = c;
+        if (!ocrNote.isEmpty()) n += "\n" + ocrNote;
+        if (!moneyNote.isEmpty()) n += "\n" + moneyNote;
+        return n;
+    }
 
     /** 승률 + 베팅 추천 표시 (백그라운드 스레드) */
     private void render() {
@@ -363,15 +368,9 @@ public class AutoService extends Service {
         }
         long newPot = -1;
         for (String line : got[0].toString().split("\n")) newPot = Math.max(newPot, Parse.money(line));
-        long newCall = -1;
-        String btn = got[1].toString();
-        if (btn.contains("체크")) newCall = 0;
-        for (String line : btn.split("\n")) {
-            int c = line.indexOf("콜");
-            if (c >= 0) { long v = Parse.money(line.substring(c + 1)); if (v > 0) newCall = v; }
-            int a = line.indexOf("올인");
-            if (a >= 0 && newCall < 0) { long v = Parse.money(line.substring(a + 2)); if (v > 0) newCall = v; }
-        }
+        long newCall = Parse.callAmount(got[1].toString());
+        moneyNote = "읽은 금액: 팟 " + (newPot > 0 ? Parse.won(newPot) : "?") + " · 버튼 '" + got[1].toString().trim().replace('\n', '/') + "' → 콜 "
+                + (newCall > 0 ? Parse.won(newCall) : newCall == 0 ? "없음" : "?");
         long newStack = Parse.money(got[2].toString());
         if (newPot == pot && newCall == call && newStack == stack) return;
         if (newPot > 0) pot = newPot;
