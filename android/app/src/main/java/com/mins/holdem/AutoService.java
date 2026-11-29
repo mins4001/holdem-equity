@@ -92,6 +92,8 @@ public class AutoService extends Service {
     private double eq = -1;
     private int opp = 1;
     private String handName = "", cardLabel = "";
+    private int[] curHole;
+    private int curBoard;
     private volatile long pot = -1, call = -1, stack = -1;
     // 직접 알려 줄 숫자
     private volatile float[] teachSig;
@@ -230,6 +232,8 @@ public class AutoService extends Service {
         shownKey = k;
 
         opp = o;
+        curHole = hole;
+        curBoard = nb;
         eq = Eval.equity(hole, board, o, 30000, rnd);
         if (nb == 0) handName = "프리플랍";
         else {
@@ -260,7 +264,7 @@ public class AutoService extends Service {
         if (eq < 0) return;
         double base = 1.0 / (opp + 1);
         int color = eq >= base * 1.25 ? Advice.GREEN : eq <= base * 0.8 ? Advice.RED : Advice.YELLOW;
-        Advice a = Advice.of(eq, opp, pot, call, stack);
+        Advice a = Advice.of(eq, opp, pot, call, stack, curHole, curBoard);
         String adv = a == null ? null : "▶ " + a.text;
         String sub = "상대 " + opp + "명 · " + handName + (pot > 0 ? " · 팟 " + Parse.won(pot) : "");
         show(String.format("%.1f%%", eq * 100), sub, adv, color, withNote(cardLabel), a == null ? 0 : a.color);
