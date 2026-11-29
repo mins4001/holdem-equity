@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08110f"><title>홀덤 에퀴티</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><style>
 @property --p{syntax:'<number>';inherits:false;initial-value:0}
 @property --c{syntax:'<color>';inherits:false;initial-value:#4fdc9f}
-:root{color-scheme:dark;--bg:#08110f;--s1:#0f1c19;--s2:#152622;--s3:#1c302b;--line:#ffffff14;--line2:#ffffff22;--ink:#f3f6f4;--muted:#8ea49b;--dim:#5f766d;--gold:#f1c76a;--gold2:#d8a142;--mint:#4fdc9f;--warn:#f2b457;--bad:#ff7a7d;--card:#fffdf8;--card2:#efeadf;--sp:#1b2321;--he:#d8323f;--di:#2a6cd8;--cl:#1c9a55;--r:18px;--spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.22,1,.36,1)}
+:root{color-scheme:dark;--bg:#08110f;--s1:#0f1c19;--s2:#152622;--s3:#1c302b;--line:#ffffff14;--line2:#ffffff22;--ink:#f3f6f4;--muted:#8ea49b;--dim:#5f766d;--gold:#f1c76a;--gold2:#d8a142;--mint:#4fdc9f;--warn:#f2b457;--bad:#ff7a7d;--card:#fffdf8;--card2:#efeadf;--sp:#1b2321;--he:#d8323f;--di:#d8323f;--cl:#1b2321;--r:18px;--spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;background:radial-gradient(90% 50% at 50% -8%,#1c4a3d 0,#0e241e 45%,transparent 75%),radial-gradient(60% 40% at 100% 100%,#16281f 0,transparent 70%),var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -114,7 +114,7 @@ footer{font-size:11px;line-height:1.6;color:#62786f;padding:4px 4px 0}
 #install[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,24px) scale(.92);background:#1f342cf2;backdrop-filter:blur(8px);border:1px solid var(--line2);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;box-shadow:0 10px 24px #0009;transition:opacity .25s,transform .45s var(--spring);z-index:20}#toast.on{opacity:1;transform:translate(-50%,0)}
 .muted{color:var(--muted);font-size:11px}
-.fc{width:11px;height:11px;vertical-align:-1px;margin-left:1px}
+.mc{display:inline-flex;align-items:center;gap:1px;padding:1px 4px;border-radius:4px;background:linear-gradient(170deg,var(--card),var(--card2));font-weight:800;font-size:11px;line-height:1.3}.fc{width:11px;height:11px}
 /* 시작 화면: 에셋을 전부 불러오는 동안 */
 #boot{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(80% 50% at 50% 30%,#1c4a3d 0,var(--bg) 70%);transition:opacity .45s var(--out),visibility .45s}#boot.done{opacity:0;visibility:hidden}
 .boot-in{width:180px;text-align:center}.boot-mark{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:linear-gradient(145deg,#f6d27c,#c98f30);box-shadow:0 8px 30px #e9b95a55;animation:bootp 1.2s ease-in-out infinite}@keyframes bootp{50%{transform:scale(.92);box-shadow:0 4px 16px #e9b95a33}}
@@ -193,9 +193,9 @@ const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const pct=v=>v.toFixed(1)+'%';
 const txt=c=>c===null?'':R[c%13]+S[c/13|0];
 // 그림 에셋: 앱을 열 때 전부 불러와 기기(Cache Storage)에 저장, 다음부터는 저장본을 씀
-const AV='holdem-assets-v1',ALIST=['logo','suit-s','suit-h','suit-d','suit-c','icon-undo','icon-dice','icon-reset','icon-close','icon-scan','icon-float','icon-power','icon-opacity','icon-resize','icon-collapse'],A={};
+const AV='holdem-assets-v2',ALIST=['logo','suit-s','suit-h','suit-d','suit-c','icon-undo','icon-dice','icon-reset','icon-close','icon-scan','icon-float','icon-power','icon-opacity','icon-resize','icon-collapse'],A={};
 const suitImg=s=>A['suit-'+'shdc'[s]]||'img/suit-'+'shdc'[s]+'.webp';
-const cardHtml=c=>c===null?'':R[c%13]+`<img class="fc" src="${suitImg(c/13|0)}" alt="${SN[c/13|0]}">`;
+const cardHtml=c=>c===null?'':`<span class="mc s${c/13|0}">${R[c%13]}<img class="fc" src="${suitImg(c/13|0)}" alt="${SN[c/13|0]}"></span>`;
 async function loadAssets(onp){let cache=null,done=0;try{cache=await caches.open(AV);for(const k of await caches.keys())if(k.startsWith('holdem-assets-')&&k!==AV)caches.delete(k)}catch(e){}
   await Promise.all(ALIST.map(async n=>{const url=new URL('img/'+n+'.webp',location.href).href;let res=null;
     try{if(cache)res=await cache.match(url)}catch(e){}
