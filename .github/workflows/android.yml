@@ -4,7 +4,7 @@ name: 안드로이드 앱 빌드
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
+    paths: ['android/**', 'index.html', 'img/**', 'icon-512.png', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,6 +28,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
           cp index.html manifest.webmanifest icon-192.png icon-512.png android/app/src/main/assets/
+          cp -r img android/app/src/main/assets/
           cp icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
       - name: 서명 키
         env:

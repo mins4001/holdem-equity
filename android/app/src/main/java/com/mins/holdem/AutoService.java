@@ -566,7 +566,7 @@ public class AutoService extends Service {
         if (countAnim != null) countAnim.cancel();
         shownEq = -1;
         shownAdv = null;
-        big.setText("♠");
+        big.setText("대기");
         big.setTextColor(Ui.MUTED);
         shownColor = Ui.MUTED;
         small.setText("다음 핸드 대기");

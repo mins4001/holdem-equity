@@ -8,6 +8,8 @@ body{margin:0;min-height:100vh;background:radial-gradient(90% 50% at 50% -8%,#1c
 main{max-width:520px;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
 button,input{font:inherit;color:inherit}
 svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:20px;height:20px;flex:none;object-fit:contain;pointer-events:none}.primary .ic{filter:brightness(0) opacity(.78)}
+img[data-a]:not([src]){visibility:hidden}
 /* 버튼 공통: 눌림 스프링 · 물결 */
 button{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#1b2e29,#14241f);border:1px solid var(--line);border-radius:14px;min-height:42px;padding:0 14px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff0d,0 2px 6px #0005;transition:transform .35s var(--spring),background .2s,opacity .25s,box-shadow .25s,border-color .2s;user-select:none}
 button:active:not(:disabled){transform:scale(.94);transition-duration:.08s}
@@ -19,7 +21,7 @@ button:disabled{opacity:.28;cursor:default}
 /* 머리 */
 header{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}
 .logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#f6d27c,#c98f30);box-shadow:0 4px 14px #e9b95a40,inset 0 1px 0 #fff8;color:#2a1e05}
-.logo svg{width:17px;height:17px;fill:currentColor;stroke:none}
+.logo{overflow:hidden;background:#0d2a20}.logo img{width:100%;height:100%;display:block}
 header h1{font-size:17px;margin:0;letter-spacing:-.4px;font-weight:800}header p{margin:0;color:var(--muted);font-size:11px}header .sp{flex:1}
 .chip{font-size:12.5px;min-height:34px;padding:0 12px;border-radius:999px}
 .ghost{background:transparent;box-shadow:none}
@@ -63,7 +65,7 @@ h2{font-size:12px;font-weight:600;color:var(--muted);margin:0;letter-spacing:.2p
 .slot .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
 .slot.filled{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid #d9d3c4;box-shadow:0 2px 0 #0004,0 8px 16px #0004}
 .slot.filled .ph{opacity:0}.slot.filled .face{opacity:1}
-.slot .rk{font-size:19px;font-weight:850;letter-spacing:-1px}.slot .su{font-size:15px;margin-top:1px}
+.slot .rk{font-size:19px;font-weight:850;letter-spacing:-1px}.slot .su{width:15px;height:15px;margin-top:3px;object-fit:contain}
 .slot.active{border-color:var(--gold);color:var(--gold);animation:breathe 1.6s ease-in-out infinite}
 .slot.filled.active{box-shadow:0 0 0 2px var(--gold),0 8px 18px #e9b95a40}
 @keyframes breathe{50%{box-shadow:0 0 0 3px #f1c76a33,0 0 16px #f1c76a33}}
@@ -81,7 +83,7 @@ h2{font-size:12px;font-weight:600;color:var(--muted);margin:0;letter-spacing:.2p
 .deck{display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
 .deck button{min-height:52px;padding:0;border-radius:7px;background:linear-gradient(170deg,var(--card),var(--card2));border:0;flex-direction:column;gap:0;line-height:1;font-size:16px;box-shadow:0 1px 0 #0006,inset 0 -2px 0 #0000000f;transition:transform .35s var(--spring),opacity .3s,filter .3s}
 .deck button b{font-weight:850;letter-spacing:-.5px}
-.deck button i{font-style:normal;font-size:14px;margin-top:2px}
+.deck button img{width:13px;height:13px;margin-top:4px;object-fit:contain;pointer-events:none}
 .deck button.used{opacity:.13;transform:scale(.9);filter:grayscale(1)}
 .deck button.mine{box-shadow:0 0 0 2px var(--gold),0 4px 12px #e9b95a66;transform:translateY(-2px)}
 .deck button:active:not(:disabled){transform:scale(.86)}
@@ -112,14 +114,21 @@ footer{font-size:11px;line-height:1.6;color:#62786f;padding:4px 4px 0}
 #install[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,24px) scale(.92);background:#1f342cf2;backdrop-filter:blur(8px);border:1px solid var(--line2);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;box-shadow:0 10px 24px #0009;transition:opacity .25s,transform .45s var(--spring);z-index:20}#toast.on{opacity:1;transform:translate(-50%,0)}
 .muted{color:var(--muted);font-size:11px}
+.fc{width:11px;height:11px;vertical-align:-1px;margin-left:1px}
+/* 시작 화면: 에셋을 전부 불러오는 동안 */
+#boot{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(80% 50% at 50% 30%,#1c4a3d 0,var(--bg) 70%);transition:opacity .45s var(--out),visibility .45s}#boot.done{opacity:0;visibility:hidden}
+.boot-in{width:180px;text-align:center}.boot-mark{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:linear-gradient(145deg,#f6d27c,#c98f30);box-shadow:0 8px 30px #e9b95a55;animation:bootp 1.2s ease-in-out infinite}@keyframes bootp{50%{transform:scale(.92);box-shadow:0 4px 16px #e9b95a33}}
+.boot-bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}.boot-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .2s}
+#bootTxt{margin:10px 0 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini #boot .boot-mark{width:40px;height:40px;border-radius:12px}
 @media(max-width:360px){main{padding-left:8px;padding-right:8px}.card-box{padding:10px}.deck{gap:2px}.deck button{min-height:46px;font-size:14px}.ring{width:70px;height:70px}.ring-in{width:56px;height:56px}.eq{font-size:17px}}
 /* 안드로이드 앱 화면 · 플로팅 창(#mini) */
 .app header,.app #install{display:none!important}
 .mini header,.mini .set,.mini footer,.mini section[aria-label="팟 오즈"],.mini #float,.mini .pick-h span{display:none!important}
-.mini main{padding:6px 6px 10px}.mini .card-box{padding:7px;margin-bottom:6px;border-radius:14px;animation:none}.mini .res-top{top:0}.mini .ring{width:58px;height:58px}.mini .ring-in{width:46px;height:46px}.mini .eq{font-size:14px}.mini .sub,.mini #status{display:none}.mini .deck{gap:2px}.mini .deck button{min-height:38px;font-size:13px}.mini .deck button i{font-size:11px;margin-top:1px}.mini .tools button{min-height:38px;font-size:13px}.mini .slot .rk{font-size:15px}.mini .slot .su{font-size:12px}.mini .line{margin-top:7px}
+.mini main{padding:6px 6px 10px}.mini .card-box{padding:7px;margin-bottom:6px;border-radius:14px;animation:none}.mini .res-top{top:0}.mini .ring{width:58px;height:58px}.mini .ring-in{width:46px;height:46px}.mini .eq{font-size:14px}.mini .sub,.mini #status{display:none}.mini .deck{gap:2px}.mini .deck button{min-height:38px;font-size:13px}.mini .deck button img{width:10px;height:10px;margin-top:2px}.mini .tools button{min-height:38px;font-size:13px}.mini .slot .rk{font-size:15px}.mini .slot .su{width:11px;height:11px}.mini .line{margin-top:7px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><main>
-<header><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2C9 6 4 8.6 4 13a4 4 0 0 0 7 2.6L10 21h4l-1-5.4A4 4 0 0 0 20 13c0-4.4-5-7-8-11z"/></svg></div><div><h1>홀덤 에퀴티</h1><p>지금 내 패의 승률</p></div><span class="sp"></span><button id="install" class="chip" hidden>앱 설치</button><button id="toggleFloat" class="chip ghost" aria-pressed="false">미니 창</button></header>
+</style></head><body><div id="boot" role="status" aria-live="polite"><div class="boot-in"><div class="boot-mark"></div><div class="boot-bar"><i id="bootBar"></i></div><p id="bootTxt">그림 불러오는 중</p></div></div><main>
+<header><div class="logo"><img data-a="logo" alt=""></div><div><h1>홀덤 에퀴티</h1><p>지금 내 패의 승률</p></div><span class="sp"></span><button id="install" class="chip" hidden>앱 설치</button><button id="toggleFloat" class="chip ghost" aria-pressed="false">미니 창</button></header>
 
 <section class="card-box res-top" aria-label="결과" id="resBox">
   <div class="result">
@@ -139,7 +148,7 @@ footer{font-size:11px;line-height:1.6;color:#62786f;padding:4px 4px 0}
 <section class="card-box pick" aria-label="카드 고르기">
   <div class="pick-h"><b id="pickTitle">내 카드 1</b> <span>자리 · 카드를 누르면 다음 칸으로 넘어가요</span></div>
   <div class="deck" id="deck"></div>
-  <div class="tools"><button id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>되돌리기</button><button id="deal"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="15.5" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>다음 장</button><button id="reset" class="primary"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>새 핸드</button></div>
+  <div class="tools"><button id="undo"><img class="ic" data-a="icon-undo" alt="">되돌리기</button><button id="deal"><img class="ic" data-a="icon-dice" alt="">다음 장</button><button id="reset" class="primary"><img class="ic" data-a="icon-reset" alt="">새 핸드</button></div>
 </section>
 
 <section class="card-box set" aria-label="설정">
@@ -157,7 +166,7 @@ footer{font-size:11px;line-height:1.6;color:#62786f;padding:4px 4px 0}
 
 <footer>상대 카드는 무작위로 가정해요(상대의 베팅 성향·포지션은 반영하지 않아요). 무승부는 팟을 나눠 계산해요. 공부·복기용이며 실제 결과를 보장하지 않아요. 입력은 이 기기에만 저장돼요.</footer>
 </main>
-<aside id="float" hidden><div class="row" id="drag"><small style="color:var(--muted)">⠿ 미니 창</small><button id="closeFloat" aria-label="미니 창 닫기"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="eq" id="fEq">—</div><p id="fDetail">내 카드 선택</p><p id="fCards"></p></aside>
+<aside id="float" hidden><div class="row" id="drag"><small style="color:var(--muted)">⠿ 미니 창</small><button id="closeFloat" aria-label="미니 창 닫기"><img class="ic" data-a="icon-close" alt="" style="width:14px;height:14px"></button></div><div class="eq" id="fEq">—</div><p id="fDetail">내 카드 선택</p><p id="fCards"></p></aside>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -183,6 +192,17 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const pct=v=>v.toFixed(1)+'%';
 const txt=c=>c===null?'':R[c%13]+S[c/13|0];
+// 그림 에셋: 앱을 열 때 전부 불러와 기기(Cache Storage)에 저장, 다음부터는 저장본을 씀
+const AV='holdem-assets-v1',ALIST=['logo','suit-s','suit-h','suit-d','suit-c','icon-undo','icon-dice','icon-reset','icon-close','icon-scan','icon-float','icon-power','icon-opacity','icon-resize','icon-collapse'],A={};
+const suitImg=s=>A['suit-'+'shdc'[s]]||'img/suit-'+'shdc'[s]+'.webp';
+const cardHtml=c=>c===null?'':R[c%13]+`<img class="fc" src="${suitImg(c/13|0)}" alt="${SN[c/13|0]}">`;
+async function loadAssets(onp){let cache=null,done=0;try{cache=await caches.open(AV);for(const k of await caches.keys())if(k.startsWith('holdem-assets-')&&k!==AV)caches.delete(k)}catch(e){}
+  await Promise.all(ALIST.map(async n=>{const url=new URL('img/'+n+'.webp',location.href).href;let res=null;
+    try{if(cache)res=await cache.match(url)}catch(e){}
+    if(!res){try{const f=await fetch(url);if(f.ok){res=f;if(cache)await cache.put(url,f.clone())}}catch(e){}}
+    try{if(res){A[n]=URL.createObjectURL(await res.blob());const im=new Image();im.src=A[n];await im.decode()}}catch(e){}
+    if(!A[n])A[n]='img/'+n+'.webp';onp(++done,ALIST.length)}));
+  document.querySelectorAll('img[data-a]').forEach(i=>{i.src=A[i.dataset.a]})}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1600)}
 function restart(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 
@@ -197,11 +217,11 @@ function firstEmpty(from){const n=st.cards.findIndex((v,i)=>v===null&&i>=from);r
 
 // 화면은 한 번만 만들고, 이후엔 상태만 바꿔요(그래야 애니메이션이 이어져요)
 function build(){
-  for(const [id,a,b] of [['hole',0,2],['board',2,7]]){const box=$(id);for(let i=a;i<b;i++){const el=document.createElement('button');el.className='slot';el.innerHTML='<span class="ph"></span><span class="face"><span class="rk"></span><span class="su"></span></span>';el.querySelector('.ph').textContent=PH[i];
+  for(const [id,a,b] of [['hole',0,2],['board',2,7]]){const box=$(id);for(let i=a;i<b;i++){const el=document.createElement('button');el.className='slot';el.innerHTML='<span class="ph"></span><span class="face"><span class="rk"></span><img class="su" alt=""></span>';el.querySelector('.ph').textContent=PH[i];
     el.onclick=()=>{if(active===i&&st.cards[i]!==null){st.cards[i]=null;save();buzz();render();schedule();return}active=i;render()};
     el.addEventListener('animationend',e=>{if(e.animationName==='deal'){el.classList.remove('deal');el.style.animationDelay=''}});box.append(el);slotEls[i]=el}}
   const deck=$('deck');
-  for(let s=0;s<4;s++)for(let r=12;r>=0;r--){const c=s*13+r,el=document.createElement('button');el.className='s'+s;el.innerHTML=`<b>${R[r]}</b><i>${S[s]}</i>`;el.setAttribute('aria-label',R[r]+' '+SN[s]);
+  for(let s=0;s<4;s++)for(let r=12;r>=0;r--){const c=s*13+r,el=document.createElement('button');el.className='s'+s;el.innerHTML=`<b>${R[r]}</b><img src="${suitImg(s)}" alt="">`;el.setAttribute('aria-label',R[r]+' '+SN[s]);
     el.onclick=()=>{st.cards[active]=c;buzz();const n=firstEmpty(active+1);if(n>=0)active=n;save();render();schedule()};deck.append(el);deckEls[c]=el}
 }
 
@@ -209,7 +229,7 @@ function render(){
   let k=0;
   for(let i=0;i<7;i++){const el=slotEls[i],c=st.cards[i],dealing=el.classList.contains('deal');
     el.className='slot'+(c!==null?' filled s'+(c/13|0):'')+(active===i?' active':'')+(dealing&&c===prev[i]?' deal':'');
-    if(c!==null){el.querySelector('.rk').textContent=R[c%13];el.querySelector('.su').textContent=S[c/13|0]}
+    if(c!==null){el.querySelector('.rk').textContent=R[c%13];const su=el.querySelector('.su'),u=suitImg(c/13|0);if(su.getAttribute('src')!==u)su.src=u}
     if(c!==null&&c!==prev[i]&&!REDUCE){el.style.animationDelay=(k++*70)+'ms';restart(el,'deal')}
     el.setAttribute('aria-label',SLOT[i]+': '+(c===null?'비어 있음':R[c%13]+' '+SN[c/13|0]))}
   prev=st.cards.slice();
@@ -221,7 +241,7 @@ function render(){
   $('oppSub').textContent=`나 포함 총 ${st.opp+1}명이 게임 중`;$('oppMinus').disabled=st.opp<=1;$('oppPlus').disabled=st.opp>=9;
   const qb=[...$('quality').querySelectorAll('button')];qb.forEach(e=>e.classList.toggle('on',+e.dataset.v===st.q));slide($('quality'),qb.find(e=>+e.dataset.v===st.q));
   $('reset').classList.toggle('nudge',st.cards.every(c=>c!==null));$('deal').disabled=st.cards[0]===null||st.cards[1]===null||st.cards.slice(2).every(c=>c!==null);
-  const h=st.cards.slice(0,2);$('fCards').textContent=st.cards.filter(c=>c!==null).length?h.map(txt).join(' ')+'  |  '+st.cards.slice(2).map(txt).filter(Boolean).join(' '):'';
+  const h=st.cards.slice(0,2);$('fCards').innerHTML=st.cards.filter(c=>c!==null).length?h.map(cardHtml).join(' ')+'  |  '+st.cards.slice(2).map(cardHtml).filter(Boolean).join(' '):'';
 }
 
 function showHand(){const h=st.cards.slice(0,2),b=st.cards.slice(2).filter(c=>c!==null);
@@ -267,5 +287,6 @@ let drag=null;d.onpointerdown=e=>{if(e.target.closest('button'))return;const r=f
 let installPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false});$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;$('install').hidden=true}};
 addEventListener('resize',()=>render());
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-build();prev=Array(7).fill(null);render();schedule();
+let booted=false;function boot(){if(booted)return;booted=true;document.querySelectorAll('img[data-a]').forEach(i=>{if(!i.src)i.src=A[i.dataset.a]||'img/'+i.dataset.a+'.webp'});build();prev=Array(7).fill(null);render();schedule();requestAnimationFrame(()=>$('boot').classList.add('done'))}
+loadAssets((d,n)=>{$('bootBar').style.width=(100*d/n)+'%';$('bootTxt').textContent=`그림 불러오는 중 ${d}/${n}`}).then(boot,boot);setTimeout(boot,5000); // 5초 넘게 걸리면 그냥 시작
 </script></body></html>

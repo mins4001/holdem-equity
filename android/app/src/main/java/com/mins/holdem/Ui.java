@@ -4,13 +4,18 @@ import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -20,6 +25,10 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** 직접 그린 버튼·아이콘·승률 고리. 앱 화면 · 플로팅 창 · 자동 인식 표시 창이 같은 모양을 써요. */
 final class Ui {
     static final int BG = 0xFF08110F, S1 = 0xFF0F1C19, S2 = 0xFF152622, S3 = 0xFF1C302B, LINE = 0x1AFFFFFF,
@@ -27,6 +36,68 @@ final class Ui {
             GOLD_INK = 0xFF241A05, MINT = 0xFF4FDC9F, BAD = 0xFFFF7A7D;
 
     enum Style { PRIMARY, SECONDARY, DANGER, ICON, CHIP }
+
+    // ---------- 그림 에셋 (assets/img/*.webp, 다은 제작 아이콘 · 카드 무늬) ----------
+    private static final Map<String, Bitmap> IMG = new ConcurrentHashMap<>();
+
+    /** 그림 하나: 한 번 읽으면 메모리에 두고 계속 씀. 없으면 null */
+    static Bitmap bmp(Context c, String name) {
+        Bitmap b = IMG.get(name);
+        if (b != null) return b;
+        try (InputStream in = c.getAssets().open("img/" + name + ".webp")) {
+            b = BitmapFactory.decodeStream(in);
+        } catch (Exception e) { return null; }
+        if (b != null) IMG.put(name, b);
+        return b;
+    }
+
+    /** 앱을 열 때 전부 미리 읽어 둠 */
+    static void preloadAll(Context c) {
+        try {
+            String[] files = c.getAssets().list("img");
+            if (files != null) for (String f : files) if (f.endsWith(".webp")) bmp(c, f.substring(0, f.length() - 5));
+        } catch (Exception ignored) {}
+    }
+
+    private static String assetFor(int icon) {
+        switch (icon) {
+            case SCAN: return "icon-scan";
+            case LAYERS: return "icon-float";
+            case POWER: return "icon-power";
+            case OPACITY: return "icon-opacity";
+            case RESIZE: return "icon-resize";
+            case COLLAPSE: return "icon-collapse";
+            case CLOSE: return "icon-close";
+            default: return null;
+        }
+    }
+
+    /** 아이콘: 그림 에셋이 있으면 그것, 없으면 직접 그린 선 아이콘 */
+    static Drawable icon(Context c, int type, int size, Integer tint) {
+        String n = assetFor(type);
+        Bitmap b = n == null ? null : bmp(c, n);
+        Drawable d;
+        if (b != null) {
+            BitmapDrawable bd = new BitmapDrawable(c.getResources(), b);
+            bd.setFilterBitmap(true);
+            if (tint != null) bd.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN));
+            d = new Sized(bd, size);
+        } else {
+            Icon ic = new Icon(c, type, tint != null ? tint : GOLD);
+            ic.size = size;
+            d = ic;
+        }
+        d.setBounds(0, 0, size, size);
+        return d;
+    }
+
+    /** 그림을 정해진 크기로 그리는 껍데기 (가운데 정렬용 고유 크기) */
+    private static final class Sized extends android.graphics.drawable.LayerDrawable {
+        private final int size;
+        Sized(Drawable d, int size) { super(new Drawable[]{d}); this.size = size; }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+    }
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
@@ -96,10 +167,9 @@ final class Ui {
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), body, round(0xFFFFFFFF, r)));
         if (s == Style.PRIMARY || s == Style.SECONDARY) b.setElevation(dp(c, 3));
         if (icon != 0) {
-            Icon ic = new Icon(c, icon, fg);
-            int sz = dp(c, s == Style.ICON ? 18 : 17);
-            ic.size = sz;
-            ic.setBounds(0, 0, sz, sz);
+            int sz = dp(c, s == Style.ICON ? 20 : 20);
+            // 금색 버튼 위에선 금색 아이콘이 안 보여 어두운 색으로 칠함
+            Drawable ic = icon(c, icon, sz, s == Style.PRIMARY ? Integer.valueOf(GOLD_INK) : s == Style.DANGER ? Integer.valueOf(fg) : null);
             if (label.isEmpty()) {
                 // 아이콘만 있는 버튼: 정가운데에 그림
                 b.setForeground(ic);
@@ -220,9 +290,14 @@ final class Ui {
         boolean label = true;
         private int color = MINT;
         private ValueAnimator anim;
+        private final Bitmap spade;
+        private final Paint img = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final RectF dst = new RectF();
 
         Ring(Context c) {
             super(c);
+            spade = bmp(c, "suit-s");
+            img.setColorFilter(new PorterDuffColorFilter(GOLD, PorterDuff.Mode.SRC_IN));
             float w = dp(c, 4);
             track.setStyle(Paint.Style.STROKE); track.setStrokeWidth(w); track.setColor(0x1FFFFFFF);
             arc.setStyle(Paint.Style.STROKE); arc.setStrokeWidth(w); arc.setStrokeCap(Paint.Cap.ROUND); arc.setColor(color);
@@ -261,6 +336,12 @@ final class Ui {
             box.set(cx - r + w, cy - r + w, cx + r - w, cy + r - w);
             cv.drawArc(box, 0, 360, false, track);
             if (shown > 0.2f) cv.drawArc(box, -90, 360 * shown / 100f, false, arc);
+            if (value < 0 && spade != null) {
+                float q = r * 0.42f;
+                dst.set(cx - q, cy - q, cx + q, cy + q);
+                cv.drawBitmap(spade, null, dst, img);
+                return;
+            }
             if (!label) return;
             if (value < 0) {
                 text.setColor(GOLD);
